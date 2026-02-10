@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Glassmorphism Calculator</title>
+    <style>
+        /* --- ভেরিয়েবল --- */
+        :root {
+            /* --- লাইট মোড (Clean & Soft) --- */
+            --bg-body: #f0f2f5; 
+            --bg-calc: #f0f2f5;
+            --bg-screen: #e4e6eb;
+            --bg-select-item: #e4e6eb;
+            
+            --text-main: #1f2937;
+            --text-preview: #6b7280;
+            --text-history-date: #6366f1;
+            
+            --btn-bg: #ffffff;
+            --btn-bg-ops: #ffffff;
+            --btn-bg-danger: #fee2e2;
+            --btn-border: transparent;
+            
+            --btn-shadow: 0 4px 6px rgba(0,0,0,0.05), 0 1px 3px rgba(0,0,0,0.1);
+            --btn-shadow-active: inset 0 2px 4px rgba(0,0,0,0.1);
+            
+            --grad-start: #ff9f0a;
+            --grad-end: #ff6a00;
+            --text-white: #ffffff;
+            
+            --danger: #ef4444;
+            --accent: #f59e0b;
+            --select-ring: #d1d5db;
+            
+            --glass-blur: 0px;
+        }
+
+        body.dark-mode {
+            /* --- ডার্ক মোড (Futuristic Glass) --- */
+            /* ব্যাকগ্রাউন্ড: গভীর মহাকাশের মতো নীল-কালো গ্রেডিয়েন্ট */
+            --bg-body: linear-gradient(135deg, #0f172a 0%, #020617 100%); 
+            
+            /* ক্যালকুলেটর বডি: স্বচ্ছ কাঁচ */
+            --bg-calc: rgba(255, 255, 255, 0.02);
+            
+            /* স্ক্রিন: একটু কালচে কাঁচ */
+            --bg-screen: rgba(0, 0, 0, 0.3);
+            --bg-select-item: rgba(255, 255, 255, 0.1);
+            
+            --text-main: #f8fafc; /* উজ্জ্বল সাদা টেক্সট */
+            --text-preview: #94a3b8;
+            --text-history-date: #818cf8;
+            
+            /* বাটন: ফ্রস্টেড গ্লাস */
+            --btn-bg: rgba(255, 255, 255, 0.05); 
+            --btn-bg-ops: rgba(255, 255, 255, 0.08);
+            --btn-bg-danger: rgba(239, 68, 68, 0.15);
+            
+            /* গ্লাস বর্ডার */
+            --btn-border: rgba(255, 255, 255, 0.1); 
+            
+            /* বাটন শ্যাডো নেই, কিন্তু গ্লো আছে */
+            --btn-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            --btn-shadow-active: inset 0 0 10px rgba(255,255,255,0.1);
+            
+            --grad-start: #0ea5e9; /* নিওন ব্লু */
+            --grad-end: #6366f1;   /* ভায়োলেট */
+            
+            --danger: #f87171;
+            --accent: #38bdf8; /* সিয়ান কালার */
+            --select-ring: rgba(255,255,255,0.3);
+            
+            --glass-blur: 10px; /* ব্লার এফেক্ট */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            transition: color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+        }
+
+        /* রিপল এফেক্ট লেয়ার */
+        .theme-transition-layer {
+            position: fixed;
+            border-radius: 50%;
+            transform: scale(0);
+            pointer-events: none;
+            z-index: 9999;
+            transition: transform 0.6s cubic-bezier(0.645, 0.045, 0.355, 1);
+        }
+
+        body {
+            background: var(--bg-body);
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .calculator {
+            width: 100%;
+            height: 100%;
+            max-width: 420px;
+            background: var(--bg-calc);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            position: relative;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+            
+            /* গ্লাস এফেক্ট */
+            backdrop-filter: blur(var(--glass-blur));
+            -webkit-backdrop-filter: blur(var(--glass-blur));
+        }
+
+        /* --- Header --- */
+        .header {
+            width: 100%;
+            padding: 50px 20px 10px 20px; 
+            display: flex;
+            justify-content: space-between; 
+            align-items: center;
+            flex-shrink: 0; 
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--btn-bg);
+            border: 1px solid var(--btn-border);
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-main);
+            box-shadow: var(--btn-shadow);
+            z-index: 100;
+            backdrop-filter: blur(5px);
+        }
+        .icon-btn:active { box-shadow: var(--btn-shadow-active); }
+        
+        .icon-btn svg { transition: transform 0.5s ease; }
+        body.dark-mode #themeToggle svg { transform: rotate(180deg); }
+
+        .app-title { font-weight: 700; color: var(--text-main); font-size: 1rem; letter-spacing: 1px; text-transform: uppercase; opacity: 0.8; }
+
+        /* --- Display Box --- */
+        .display-wrapper {
+            padding: 5px 25px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            margin-top: 20px; 
+            margin-bottom: 5px; 
+        }
+
+        .display-screen {
+            background-color: var(--bg-screen);
+            border-radius: 24px;
+            padding: 15px 20px;
+            height: 120px; 
+            max-height: 120px;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end; 
+            align-items: flex-end;
+            
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.05), inset -2px -2px 5px rgba(255,255,255,0.7);
+            
+            overflow-y: auto;
+            overflow-x: hidden;
+            
+            /* গ্লাস বর্ডার */
+            border: 1px solid var(--btn-border);
+        }
+        body.dark-mode .display-screen {
+             box-shadow: inset 0 2px 20px rgba(0,0,0,0.2);
+        }
+
+        .display-screen::-webkit-scrollbar { display: none; }
+        .display-screen { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .expression {
+            color: var(--text-main);
+            font-size: 2.2rem;
+            font-weight: 300; 
+            text-align: right;
+            width: 100%;
+            word-wrap: break-word; 
+            word-break: break-all;
+            margin-bottom: 2px;
+            line-height: 1.1;
+            text-shadow: 0 0 10px rgba(255,255,255,0.1); /* হালকা গ্লো */
+        }
+        .expression.long { font-size: 1.5rem; }
+
+        .preview {
+            color: var(--text-preview);
+            font-size: 1.1rem; 
+            font-weight: 400;
+            min-height: 1.4rem;
+            text-align: right;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        /* --- Keypad --- */
+        .keypad {
+            flex-shrink: 0;
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(5, 75px);
+            gap: 15px; 
+            padding: 0 25px;
+            margin-top: 20px; 
+        }
+
+        button {
+            border: 1px solid var(--btn-border);
+            outline: none;
+            background-color: var(--btn-bg);
+            color: var(--text-main);
+            font-size: 1.4rem;
+            font-weight: 500;
+            border-radius: 20px; 
+            width: 100%; height: 100%;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: var(--btn-shadow);
+            position: relative;
+            overflow: hidden;
+            
+            /* গ্লাস ব্লার */
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+        }
+        
+        button:active { 
+            box-shadow: var(--btn-shadow-active);
+            transform: scale(0.96);
+            color: var(--accent);
+        }
+
+        .btn-ops { color: var(--accent); font-weight: 600; background-color: var(--btn-bg-ops); }
+        .btn-red { color: var(--danger); background-color: var(--btn-bg-danger); font-weight: 700; }
+        
+        .btn-equals {
+            background: linear-gradient(135deg, var(--grad-start), var(--grad-end));
+            color: var(--text-white) !important;
+            border: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .btn-equals:active {
+            box-shadow: inset 0 3px 8px rgba(0,0,0,0.3);
+            transform: scale(0.96);
+        }
+
+        .btn-zero-dbl { font-size: 1.2rem; letter-spacing: -1px; font-weight: 500; }
+
+        /* --- History Panel --- */
+        .history-panel {
+            position: absolute; bottom: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg-body); /* গ্রেডিয়েন্ট ব্যাকগ্রাউন্ড */
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+            transform: translateY(100%);
+            z-index: 200;
+            display: flex; flex-direction: column;
+        }
+        .history-panel.open { transform: translateY(0); }
+        
+        .history-header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 30px 20px 15px 20px; 
+            border-bottom: 1px solid var(--btn-border);
+            height: auto;
+            flex-shrink: 0;
+            background: transparent;
+        }
+
+        .history-title-text { font-size: 1.1rem; font-weight: 700; letter-spacing: 0.5px; color: var(--text-main); }
+
+        .history-list { 
+            flex: 1; 
+            overflow-y: auto; 
+            -webkit-overflow-scrolling: touch;
+            padding: 10px 20px; 
+            padding-bottom: 120px; 
+            background: transparent; 
+        }
+
+        .history-date-header {
+            text-align: right; font-size: 0.8rem; color: var(--text-history-date);
+            margin-top: 25px; margin-bottom: 10px; font-weight: 600; opacity: 0.8;
+        }
+
+        .history-item {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end; 
+            padding: 18px 15px;
+            margin-bottom: 10px;
+            border-radius: 18px;
+            background: var(--bg-screen);
+            cursor: pointer;
+            border: 1px solid var(--btn-border);
+            backdrop-filter: blur(5px);
+        }
+        
+        .history-item:active { transform: scale(0.98); }
+
+        .history-item.selection-mode {
+            background: var(--bg-select-item);
+            border: 1px solid var(--accent);
+            justify-content: space-between; 
+        }
+
+        .hist-content {
+            display: flex; align-items: baseline; flex-wrap: wrap; justify-content: flex-end;
+            width: 100%;
+        }
+        .history-item.selection-mode .hist-content {
+            width: auto;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+
+        .hist-exp { color: var(--text-preview); font-size: 1rem; margin-right: 8px; }
+        .hist-res { color: var(--text-main); font-size: 1.3rem; font-weight: 600; }
+
+        .select-ring {
+            width: 24px; height: 24px;
+            border: 2px solid var(--select-ring);
+            border-radius: 50%;
+            display: none; 
+            align-items: center; justify-content: center;
+            margin-left: 15px;
+        }
+
+        .history-item.selection-mode .select-ring { display: flex; }
+
+        .history-item.selected .select-ring {
+            background-color: var(--accent);
+            border-color: var(--accent);
+        }
+        .history-item.selected .select-ring::after {
+            content: '✓'; color: white; font-size: 14px; font-weight: bold;
+        }
+
+        /* --- Bottom Actions --- */
+        .bottom-actions {
+            position: absolute; 
+            bottom: 40px; 
+            left: 5%;
+            width: 90%; 
+            background: var(--bg-screen);
+            border-radius: 50px; 
+            padding: 8px 10px;
+            display: none; 
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            z-index: 205;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3); 
+            border: 1px solid var(--btn-border);
+            backdrop-filter: blur(15px);
+        }
+        .bottom-actions.show { display: flex; }
+
+        .action-btn {
+            background: transparent; border: none; cursor: pointer;
+            flex: 1;
+            display: flex; 
+            flex-direction: row; 
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: var(--text-main); 
+            font-size: 0.75rem; 
+            font-weight: 600;
+            padding: 10px 5px;
+            border-radius: 30px;
+        }
+        
+        .action-btn:active { background-color: rgba(255,255,255,0.1); }
+        .action-btn svg { width: 16px; height: 16px; color: var(--text-main); }
+        
+        .action-btn.delete { color: var(--danger); background-color: var(--btn-bg-danger); }
+        .action-btn.delete svg { color: var(--danger); }
+        .action-btn.delete:active { opacity: 0.7; }
+
+    </style>
+</head>
+<body class="light-mode">
+
+    <div class="calculator">
+        <div class="header">
+            <button class="icon-btn" id="themeToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button>
+            <span class="app-title">Calculator</span>
+            <button class="icon-btn" id="historyToggle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M12 8v4l3 3m6-3a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"></path></svg></button>
+        </div>
+
+        <div class="display-wrapper">
+            <div class="display-screen">
+                <div class="expression" id="displayExpr"></div>
+                <div class="preview" id="displayPreview"></div>
+            </div>
+        </div>
+
+        <div class="keypad">
+            <button class="btn-red" onclick="calc.clear()">AC</button>
+            <button class="btn-red" onclick="calc.delete()">⌫</button>
+            <button class="btn-ops" onclick="calc.append('%')">%</button>
+            <button class="btn-ops" onclick="calc.append('÷')">÷</button>
+            <button onclick="calc.append('7')">7</button>
+            <button onclick="calc.append('8')">8</button>
+            <button onclick="calc.append('9')">9</button>
+            <button class="btn-ops" onclick="calc.append('×')">×</button>
+            <button onclick="calc.append('4')">4</button>
+            <button onclick="calc.append('5')">5</button>
+            <button onclick="calc.append('6')">6</button>
+            <button class="btn-ops" onclick="calc.append('−')">−</button>
+            <button onclick="calc.append('1')">1</button>
+            <button onclick="calc.append('2')">2</button>
+            <button onclick="calc.append('3')">3</button>
+            <button class="btn-ops" onclick="calc.append('+')">+</button>
+            <button class="btn-zero-dbl" onclick="calc.append('00')">00</button>
+            <button onclick="calc.append('0')">0</button>
+            <button onclick="calc.append('.')">.</button>
+            <button class="btn-equals" onclick="calc.compute()">=</button>
+        </div>
+
+        <!-- History Panel -->
+        <div class="history-panel" id="historyPanel">
+            <div class="history-header" id="headerNormal">
+                <button class="icon-btn" onclick="toggleHistory(false)">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><line x1="19" y1="12" x2="5" y2="12"></line><polyline points="12 19 5 12 12 5"></polyline></svg>
+                </button>
+                <span class="history-title-text">History</span>
+                <div style="width: 42px;"></div>
+            </div>
+
+            <div class="history-header" id="headerSelection" style="display:none;">
+                <button class="icon-btn" onclick="calc.toggleSelectionMode(false)">✕</button>
+                <span class="history-title-text" id="selectedCount">0 Selected</span>
+                <button class="icon-btn" onclick="calc.selectAll()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="24" height="24"><polyline points="9 11 12 14 22 4"></polyline><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path></svg>
+                </button>
+            </div>
+
+            <div class="history-list" id="historyList"></div>
+
+            <div class="bottom-actions" id="bottomActions">
+                <button class="action-btn" onclick="calc.recalculateSelected()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6"></path><path d="M1 20v-6h6"></path><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+                    Recalculate
+                </button>
+                <button class="action-btn" onclick="calc.copySelected()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    Copy
+                </button>
+                <button class="action-btn delete" onclick="calc.deleteSelected()">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                    Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class Calculator {
+            constructor() {
+                this.displayExpr = document.getElementById('displayExpr');
+                this.displayPreview = document.getElementById('displayPreview');
+                this.fullExpression = ''; 
+                this.history = JSON.parse(localStorage.getItem('calcHistory')) || [];
+                this.isSelectionMode = false;
+                this.selectedIndices = new Set();
+                this.renderDisplay();
+            }
+
+            append(char) {
+                if (this.fullExpression === 'Error') this.fullExpression = '';
+                const lastChar = this.fullExpression.slice(-1);
+                const operators = ['+', '−', '×', '÷', '.'];
+                if (char === '00') this.fullExpression += '00'; 
+                else if (operators.includes(char)) {
+                    if (operators.includes(lastChar) && lastChar !== '%') this.fullExpression = this.fullExpression.slice(0, -1) + char;
+                    else this.fullExpression += char;
+                } else this.fullExpression += char;
+                this.renderDisplay(); this.calculatePreview();
+                this.scrollToBottom();
+            }
+            clear() { this.fullExpression = ''; this.renderDisplay(); this.displayPreview.innerText = ''; }
+            delete() {
+                if (this.fullExpression === 'Error') { this.clear(); return; }
+                this.fullExpression = this.fullExpression.slice(0, -1);
+                this.renderDisplay(); this.calculatePreview();
+            }
+            renderDisplay() {
+                if (this.fullExpression.length > 10) this.displayExpr.classList.add('long');
+                else this.displayExpr.classList.remove('long');
+                this.displayExpr.innerText = this.formatExpression(this.fullExpression);
+            }
+            scrollToBottom() {
+                const screen = document.querySelector('.display-screen');
+                screen.scrollTop = screen.scrollHeight;
+            }
+            formatExpression(expr) {
+                if (!expr) return '';
+                return expr.split(/([+\−×÷%])/).map(part => {
+                    if (part.match(/^[0-9.]+$/)) return this.formatNumber(part);
+                    return part;
+                }).join('');
+            }
+            formatNumber(numStr) {
+                const parts = numStr.split('.');
+                parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+                return parts.join('.');
+            }
+            evaluate(expression) {
+                try {
+                    let evalString = expression;
+                    if (['+', '−', '×', '÷'].includes(evalString.slice(-1))) evalString = evalString.slice(0, -1);
+                    evalString = evalString.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/%/g, '/100');
+                    if(evalString === '') return null;
+                    const result = new Function('return ' + evalString)();
+                    return (!isFinite(result) || isNaN(result)) ? null : result;
+                } catch (e) { return null; }
+            }
+            calculatePreview() {
+                if (!this.fullExpression) { this.displayPreview.innerText = ''; return; }
+                const result = this.evaluate(this.fullExpression);
+                this.displayPreview.innerText = (result !== null) ? '= ' + this.formatNumber(parseFloat(result.toFixed(8)).toString()) : '';
+            }
+            compute() {
+                const result = this.evaluate(this.fullExpression);
+                if (result !== null) {
+                    const finalRes = parseFloat(result.toFixed(8));
+                    this.addToHistory(this.formatExpression(this.fullExpression), this.formatNumber(finalRes.toString()));
+                    this.fullExpression = finalRes.toString();
+                    this.renderDisplay(); this.displayPreview.innerText = '';
+                }
+            }
+
+            addToHistory(exp, res) {
+                const dateStr = new Date().toLocaleDateString('en-GB'); 
+                this.history.unshift({ exp, res, date: dateStr });
+                if(this.history.length > 50) this.history.pop();
+                localStorage.setItem('calcHistory', JSON.stringify(this.history));
+                if(this.isSelectionMode) this.toggleSelectionMode(false);
+                this.renderHistory();
+            }
+
+            renderHistory() {
+                const list = document.getElementById('historyList');
+                list.innerHTML = '';
+                if (this.history.length === 0) {
+                    list.innerHTML = '<div style="text-align:center; color:var(--text-preview); margin-top:50px;">No History</div>';
+                    return;
+                }
+
+                let lastDate = null;
+                this.history.forEach((item, index) => {
+                    if (item.date !== lastDate) {
+                        const dateDiv = document.createElement('div');
+                        dateDiv.className = 'history-date-header';
+                        dateDiv.innerText = item.date;
+                        list.appendChild(dateDiv);
+                        lastDate = item.date;
+                    }
+
+                    const div = document.createElement('div');
+                    div.className = `history-item ${this.isSelectionMode ? 'selection-mode' : ''} ${this.selectedIndices.has(index) ? 'selected' : ''}`;
+                    
+                    div.innerHTML = `
+                        <div class="hist-content">
+                            <span class="hist-exp">${item.exp}=</span>
+                            <span class="hist-res">${item.res}</span>
+                        </div>
+                        <div class="select-ring"></div>
+                    `;
+                    
+                    div.onclick = () => {
+                        if (!this.isSelectionMode) {
+                            this.toggleSelectionMode(true);
+                        }
+                        this.toggleItemSelection(index);
+                    };
+                    list.appendChild(div);
+                });
+            }
+
+            toggleSelectionMode(active) {
+                this.isSelectionMode = active;
+                this.selectedIndices.clear();
+                document.getElementById('headerNormal').style.display = active ? 'none' : 'flex';
+                document.getElementById('headerSelection').style.display = active ? 'flex' : 'none';
+                const bottomActions = document.getElementById('bottomActions');
+                if (active) bottomActions.classList.add('show');
+                else bottomActions.classList.remove('show');
+                this.updateSelectedCount();
+                this.renderHistory();
+            }
+
+            toggleItemSelection(index) {
+                if (this.selectedIndices.has(index)) this.selectedIndices.delete(index);
+                else this.selectedIndices.add(index);
+                this.updateSelectedCount();
+                this.renderHistory();
+            }
+
+            selectAll() {
+                if (this.selectedIndices.size === this.history.length) this.selectedIndices.clear();
+                else this.history.forEach((_, i) => this.selectedIndices.add(i));
+                this.updateSelectedCount();
+                this.renderHistory();
+            }
+
+            updateSelectedCount() {
+                document.getElementById('selectedCount').innerText = `${this.selectedIndices.size} Selected`;
+            }
+
+            deleteSelected() {
+                if(this.selectedIndices.size === 0) return;
+                if(confirm(`Delete ${this.selectedIndices.size} item(s)?`)) {
+                    this.history = this.history.filter((_, index) => !this.selectedIndices.has(index));
+                    localStorage.setItem('calcHistory', JSON.stringify(this.history));
+                    this.toggleSelectionMode(false);
+                }
+            }
+
+            recalculateSelected() {
+                if(this.selectedIndices.size === 0) return;
+                const lastIdx = Array.from(this.selectedIndices).pop();
+                const item = this.history[lastIdx];
+                this.fullExpression = item.res.replace(/,/g, '');
+                this.renderDisplay(); this.calculatePreview();
+                this.toggleSelectionMode(false);
+                toggleHistory(false);
+            }
+
+            copySelected() {
+                if(this.selectedIndices.size === 0) return;
+                let text = "";
+                this.selectedIndices.forEach(idx => {
+                    const item = this.history[idx];
+                    text += `${item.exp} = ${item.res}\n`;
+                });
+                navigator.clipboard.writeText(text).then(() => alert('Copied!'));
+                this.toggleSelectionMode(false);
+            }
+        }
+
+        const calc = new Calculator();
+        calc.renderHistory();
+
+        function toggleHistory(open) {
+            const panel = document.getElementById('historyPanel');
+            if(open) panel.classList.add('open');
+            else {
+                panel.classList.remove('open');
+                calc.toggleSelectionMode(false);
+            }
+        }
+
+        const themeBtn = document.getElementById('themeToggle');
+        if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-mode');
+
+        themeBtn.onclick = (e) => {
+            // Ripple Effect Logic
+            const x = e.clientX;
+            const y = e.clientY;
+            
+            const circle = document.createElement('div');
+            circle.classList.add('theme-transition-layer');
+            
+            const isDark = document.body.classList.contains('dark-mode');
+            // ডার্ক মোডে গেলে কালো, লাইট মোডে গেলে সাদা রিপল
+            circle.style.backgroundColor = isDark ? '#f0f2f5' : '#000000'; 
+            
+            circle.style.left = `${x}px`;
+            circle.style.top = `${y}px`;
+            circle.style.width = '0px';
+            circle.style.height = '0px';
+            circle.style.marginLeft = '0px';
+            circle.style.marginTop = '0px';
+            
+            document.body.appendChild(circle);
+            
+            requestAnimationFrame(() => {
+                const maxSize = Math.max(window.innerWidth, window.innerHeight) * 2.5;
+                circle.style.width = `${maxSize}px`;
+                circle.style.height = `${maxSize}px`;
+                circle.style.marginLeft = `-${maxSize/2}px`;
+                circle.style.marginTop = `-${maxSize/2}px`;
+                circle.style.transform = 'scale(1)';
+            });
+
+            setTimeout(() => {
+                document.body.classList.toggle('dark-mode');
+                localStorage.setItem('theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+            }, 300);
+
+            setTimeout(() => {
+                circle.remove();
+            }, 700);
+        }
+
+        document.getElementById('historyToggle').onclick = () => toggleHistory(true);
+    </script>
+</body>
+</html>
